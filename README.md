@@ -3,6 +3,7 @@
 Application web (installable sur l'écran d'accueil de l'iPhone) qui affiche chaque jour :
 
 - **Météo** : maintenant, 24 h, 7 jours, UV, qualité de l'air, pollens, risque de pluie
+- **Solde** : décompte en jours avant la prochaine mise en paiement, et pour chaque mois de l'année (dates dans `PAYDAYS`, `index.html`)
 - **Carburant** : stations les moins chères et les plus proches de votre position (SP95, E10, SP98, gazole, GPL, E85), économie sur un plein, itinéraire Plans
 - **Devises** : euro contre dollar, yen, baht (+ livre, franc suisse, lari géorgien), courbes 30 jours, convertisseur
 - **Or et argent**, **CAC 40**, **Brent**, **Bitcoin**

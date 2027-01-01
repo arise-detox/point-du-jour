@@ -89,6 +89,10 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--acc);font-size:14px;pa
 .syn{margin:0 0 6px;padding-left:18px}.syn li{margin:0 0 6px;font-size:15px}
 .ana .y{font-size:22px;font-weight:700;color:var(--acc)}.ana .tx{font-size:16px;line-height:1.45;margin:2px 0 8px}.ana a{color:var(--acc);font-size:13.5px;margin-right:12px;text-decoration:none}
 .more{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;background:var(--chip);color:var(--ink);padding:10px;font:inherit;cursor:pointer}
+.pay{display:flex;align-items:center;gap:14px}
+.pay .j{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--up);white-space:nowrap}
+.pay .n{font-weight:600}
+.row.past{opacity:.5}
 .foot{font-size:12px;color:var(--mut);text-align:center;padding:6px 10px 0}
 .banner{background:var(--chip);border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;display:flex;gap:10px;justify-content:space-between;align-items:center}
 .banner[hidden]{display:none}
@@ -120,6 +124,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--acc);font-size:14px;pa
   <div class="banner" id="install" hidden><span>Pour l'installer : touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</span><button type="button" id="install-x">OK</button></div>
 
   <section class="card" id="s-highlights"><h2>À retenir <small></small></h2><div class="body"><p class="muted">Chargement…</p></div></section>
+  <section class="card" id="s-pay"><h2>Solde <small></small></h2><div class="body"></div></section>
   <section class="card" id="s-weather"><h2>Météo <small></small></h2><div class="body"><p class="muted">Chargement…</p></div></section>
   <section class="card" id="s-fuel"><h2>Carburant <small></small></h2><div class="body"><p class="muted">Chargement…</p></div></section>
   <section class="card" id="s-money"><h2>Devises, or &amp; marchés <small></small></h2><div class="body"><p class="muted">Chargement…</p></div></section>
@@ -497,6 +502,33 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--acc);font-size:14px;pa
       s.lat.toFixed(5) + "," + s.lon.toFixed(5) + '&dirflg=d">Itinéraire</a></div>';
   }
 
+  /* ---------- rendu : décompte de la solde ---------- */
+  /* Dates de mise en paiement : ajouter celles de l'année suivante à la fin de la liste. */
+  var PAYDAYS = ["2027-01-22", "2027-02-23", "2027-03-23", "2027-04-23", "2027-05-24", "2027-06-24",
+    "2027-07-23", "2027-08-23", "2027-09-24", "2027-10-22", "2027-11-24", "2027-12-20"];
+  function daysTo(iso) { return Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(parisDay() + "T00:00:00Z")) / 864e5); }
+  function nextPay() { return PAYDAYS.filter(function (x) { return daysTo(x) >= 0; })[0] || null; }
+  function payDate(iso, o) { return new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", o); }
+  function payMonth(iso) { var m = payDate(iso, { month: "long" }); return (/^[aâeéiouh]/i.test(m) ? "d'" : "de ") + m; }
+  function renderPay() {
+    var nx = nextPay(), html = "";
+    if (nx) {
+      var n = daysTo(nx);
+      html += '<div class="pay"><div class="j">' + (n === 0 ? "Jour J" : "J−" + n) + '</div><div><div class="n">' +
+        (n === 0 ? "La solde " + payMonth(nx) + " tombe aujourd'hui 🎉" : "Solde " + payMonth(nx)) + '</div><div class="muted">' +
+        esc(payDate(nx, { weekday: "long", day: "numeric", month: "long" })) + "</div></div></div>";
+    } else {
+      html += '<p class="muted">Toutes les soldes de ' + PAYDAYS[PAYDAYS.length - 1].slice(0, 4) + " sont versées. Ajoutez le calendrier de l'année suivante.</p>";
+    }
+    var was = $("#s-pay details"), open = was && was.open;
+    html += "<details" + (open ? " open" : "") + "><summary>Tous les mois</summary>" + PAYDAYS.map(function (x) {
+      var k = daysTo(x), m = payDate(x, { month: "long" });
+      return '<div class="row' + (k < 0 ? " past" : "") + '"><span>' + esc(m.charAt(0).toUpperCase() + m.slice(1)) + '</span><span class="r"><span class="muted">' +
+        esc(payDate(x, { weekday: "short", day: "numeric", month: "short" })) + "</span> · <b>" + (k < 0 ? "versée" : k === 0 ? "aujourd'hui" : "J−" + k) + "</b></span></div>";
+    }).join("") + "</details>";
+    box("s-pay").innerHTML = html;
+  }
+
   /* ---------- rendu : argent ---------- */
   function renderMoney() {
     var dr = state.data;
@@ -682,6 +714,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--acc);font-size:14px;pa
   }
   function refresh() {
     if (state.busy) return;
+    renderPay();
     state.busy = true; state.warns = []; state.anaDone = false; state.ana = null;
     $("#btn-refresh").classList.add("spin");
     /* actualités, marchés, économie : indépendants de la position, affichés sans attendre le GPS */
@@ -764,6 +797,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--acc);font-size:14px;pa
     if (e.target.id === "news-more") { state.newsMax += 12; renderNews(); }
   });
   document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") renderPay(); /* décompte toujours à jour au retour dans l'appli */
     if (document.visibilityState === "visible" && (Date.now() - state.last > 15 * 60 * 1000 || (state.day && state.day !== parisDay()))) refresh();
   });
 
